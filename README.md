@@ -3,7 +3,9 @@
 > **Beta (v0.9.0).** Feedback and bug reports are welcome in the issues.
 
 Hides the Home Assistant top bar on small screens and brings it back when you scroll up. Includes a settings card, so no YAML or code editing is needed.
+
 <img width="800" height="778" alt="dinamic-top-bar" src="https://github.com/user-attachments/assets/7cce88e6-9046-40f8-80a9-6192f5dc91d5" />
+
 ## Installation (HACS)
 
 1. HACS → ⋮ menu → **Custom repositories**.
