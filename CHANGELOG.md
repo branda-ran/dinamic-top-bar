@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+- First stable release.
+- The plugin no longer writes anything to the browser console. Invalid or unknown options are silently ignored.
+- Removed the `window.__dinamicTopBar.config()` debug helper.
+- New **All users** tab in the settings page (administrators only): saves defaults for all users on the Home Assistant server, so no YAML file is needed.
+- The YAML file is now optional; the page can still export it.
+
 ## 0.10.0 (beta)
 - **Settings moved from the browser to the server.** They are no longer stored in `localStorage`, so they survive cache clears and are the same on every device.
 - New optional shared file `/config/www/dinamic-top-bar.yaml`: same values for every device, no restart needed.

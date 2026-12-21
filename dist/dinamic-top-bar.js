@@ -4,24 +4,25 @@
  *
  * Settings, lowest to highest priority:
  *   1. built-in defaults
- *   2. optional shared file /config/www/dinamic-top-bar.yaml  (served at /local/...)
- *   3. optional personal overrides saved from the settings panel (stored in your HA account)
+ *   2. optional YAML file /config/www/dinamic-top-bar.yaml (served at /local/...)
+ *   3. optional defaults for all users, saved by an admin from the settings panel
+ *   4. optional user overrides saved from the settings panel (stored in your HA account)
  */
 (() => {
   if (window.__dinamicTopBar) return;
 
-  const VERSION = "0.10.0";
+  const VERSION = "1.0.0";
   const CONFIG_URL = "/local/dinamic-top-bar.yaml";
-  const USER_KEY = "dinamic_top_bar";
+  const DATA_KEY = "dinamic_top_bar";
   const STYLE_ID = "dinamic-top-bar-style";
 
   const DEFAULTS = {
-    enabled: true,      // turn everything on/off
-    breakpoint: 1400,   // px: below this width the bar auto-hides
-    anywhere: false,    // true = show the bar on every upward scroll
-    duration: 250,      // ms: bar animation
-    color_delay: 250,   // ms: delay before colors switch off when hiding
-    ios: "auto",        // auto | on | off: iOS safe-area compensation
+    enabled: true,
+    breakpoint: 1400,
+    anywhere: false,
+    duration: 250,
+    color_delay: 250,
+    ios: "auto",
   };
 
   const STYLE = `
@@ -39,20 +40,17 @@
     }
   `;
 
-  let fileCfg = {};      // valid options from the shared YAML file
+  let fileCfg = {};
   let fileFound = false;
-  let userCfg = {};      // valid personal overrides
+  let sharedCfg = {};
+  let userCfg = {};
   let cfg = { ...DEFAULTS };
   let mq, on = false, timer, y0;
   const root = document.documentElement;
   const opt = { passive: true, capture: true };
   const css = (k, v) => root.style.setProperty(k, v);
-  const warn = (msg) => console.warn(`[Dinamic Top Bar] ${msg}`);
   const getHass = () => document.querySelector("home-assistant")?.hass;
 
-  /* ------------------------------ Configuration ------------------------------ */
-
-  // Flat "key: value" YAML only (no nesting, no lists).
   const parseValue = (raw) => {
     let v = raw.trim();
     const q = v.match(/^(["'])(.*?)\1(\s+#.*)?$/);
@@ -73,38 +71,26 @@
     return out;
   };
 
-  // Keep only valid options from one source; warn about the rest
-  const clean = (raw, src) => {
+  const clean = (raw) => {
     const out = {};
-    const bad = (k) => warn(`ignoring invalid value for "${k}" (${src})`);
     const bool = (k) => {
-      if (!(k in raw)) return;
       if (typeof raw[k] === "boolean") out[k] = raw[k];
-      else bad(k);
     };
     const num = (k, min) => {
-      if (!(k in raw)) return;
       if (typeof raw[k] === "number" && isFinite(raw[k]) && raw[k] >= min) out[k] = raw[k];
-      else bad(k);
     };
     bool("enabled");
     bool("anywhere");
     num("breakpoint", 1);
     num("duration", 0);
     num("color_delay", 0);
-    if ("ios" in raw) {
-      const v = raw.ios === true ? "on" : raw.ios === false ? "off" : raw.ios; // YAML turns on/off into booleans
-      if (["auto", "on", "off"].includes(v)) out.ios = v;
-      else bad("ios");
-    }
-    for (const k of Object.keys(raw)) {
-      if (!(k in DEFAULTS)) warn(`unknown option "${k}" (${src})`);
-    }
+    const v = raw.ios === true ? "on" : raw.ios === false ? "off" : raw.ios;
+    if (["auto", "on", "off"].includes(v)) out.ios = v;
     return out;
   };
 
   const recompute = () => {
-    cfg = { ...DEFAULTS, ...fileCfg, ...userCfg };
+    cfg = { ...DEFAULTS, ...fileCfg, ...sharedCfg, ...userCfg };
     configure();
   };
 
@@ -112,43 +98,57 @@
     try {
       const r = await fetch(`${CONFIG_URL}?v=${Date.now()}`, { cache: "no-store" });
       if (!r.ok) return; // no file: defaults
-      fileCfg = clean(parseYaml(await r.text()), CONFIG_URL);
+      fileCfg = clean(parseYaml(await r.text()));
       fileFound = true;
       recompute();
     } catch (_) {
-      /* no file or network error */
     }
   };
 
-  const loadUser = async (tries = 60) => {
+  const loadRemote = async (tries = 60) => {
     const hass = getHass();
     if (!hass?.callWS || !hass.user) {
-      if (tries > 0) setTimeout(() => loadUser(tries - 1), 500);
+      if (tries > 0) setTimeout(() => loadRemote(tries - 1), 500);
       return;
     }
-    try {
-      const r = await hass.callWS({ type: "frontend/get_user_data", key: USER_KEY });
-      if (r?.value && typeof r.value === "object") {
-        userCfg = clean(r.value, "your saved settings");
-        recompute();
+    const get = async (type) => {
+      try {
+        const r = await hass.callWS({ type, key: DATA_KEY });
+        return r?.value && typeof r.value === "object" ? clean(r.value) : {};
+      } catch (_) {
+        return {};
       }
-    } catch (e) {
-      warn(`could not read your saved settings: ${e?.message || e}`);
-    }
+    };
+    const [shared, user] = await Promise.all([
+      get("frontend/get_system_data"),
+      get("frontend/get_user_data"),
+    ]);
+    sharedCfg = shared;
+    userCfg = user;
+    recompute();
   };
 
   const saveUser = async (raw) => {
     const hass = getHass();
     if (!hass?.callWS) throw new Error("Home Assistant connection not ready");
-    const value = clean(raw, "your saved settings");
-    await hass.callWS({ type: "frontend/set_user_data", key: USER_KEY, value });
+    const value = clean(raw);
+    await hass.callWS({ type: "frontend/set_user_data", key: DATA_KEY, value });
     userCfg = value;
     recompute();
   };
 
-  const resetUser = () => saveUser({});
+  const saveShared = async (raw) => {
+    const hass = getHass();
+    if (!hass?.callWS) throw new Error("Home Assistant connection not ready");
+    if (!hass.user?.is_admin) throw new Error("only administrators can change the defaults for all users");
+    const value = clean(raw);
+    await hass.callWS({ type: "frontend/set_system_data", key: DATA_KEY, value });
+    sharedCfg = value;
+    recompute();
+  };
 
-  /* --------------------------------- Engine ---------------------------------- */
+  const resetUser = () => saveUser({});
+  const resetShared = () => saveShared({});
 
   const isIOS = () => {
     if (cfg.ios === "on") return true;
@@ -163,7 +163,6 @@
       ?.querySelector("ha-panel-lovelace")?.shadowRoot
       ?.querySelector("hui-root");
 
-  // Inject (or remove) the CSS inside hui-root's shadowRoot
   const inject = () => {
     const sr = getHuiRoot()?.shadowRoot;
     if (!sr) return false;
@@ -190,9 +189,8 @@
     if (h?.offsetHeight) css("--top-bar-h", h.offsetHeight + "px");
   };
 
-  // on = layout/position; c = colors (delayed on exit so the bar doesn't lose its colors before sliding away)
   const apply = (instant) => {
-    const show = !cfg.enabled || on || !mq.matches; // desktop or disabled: always visible
+    const show = !cfg.enabled || on || !mq.matches;
     css("--top-bar-on", show ? 1 : 0);
     clearTimeout(timer);
     if (show || instant) css("--top-bar-c", show ? 1 : 0);
@@ -210,7 +208,7 @@
     if (!cfg.enabled || !mq.matches || v === on) return;
     on = v;
     if (v) measure();
-    css("--top-bar-t", cfg.duration / 1000 + "s"); // animations only enabled after the first gesture
+    css("--top-bar-t", cfg.duration / 1000 + "s");
     apply();
   };
 
@@ -236,16 +234,19 @@
 
   window.__dinamicTopBar = {
     version: VERSION,
-    config: () => ({ ...cfg }),
     state: () => ({
       defaults: { ...DEFAULTS },
       file: { ...fileCfg },
       fileFound,
+      shared: { ...sharedCfg },
       user: { ...userCfg },
       effective: { ...cfg },
+      isAdmin: !!getHass()?.user?.is_admin,
     }),
     saveUser,
     resetUser,
+    saveShared,
+    resetShared,
   };
 
   addEventListener("wheel", (e) => e.deltaY && move(e.deltaY < 0, e), opt);
@@ -256,15 +257,9 @@
   }, opt);
   addEventListener("location-changed", reset);
 
-  configure();   // start immediately with defaults
-  loadFile();    // shared YAML file, if present
-  loadUser();    // personal overrides from your HA account, if any
-
-  console.info(
-    `%c DINAMIC-TOP-BAR %c v${VERSION} (beta) `,
-    "color:#fff;background:#03a9f4;font-weight:700",
-    "color:#03a9f4"
-  );
+  configure();
+  loadFile();
+  loadRemote();
 
   /* ------------------------------ Settings panel ----------------------------- */
 
@@ -339,6 +334,11 @@
       dinamic-top-bar-panel .dtb-main { max-width:640px; margin:0 auto; padding:16px; display:grid; gap:16px; }
       dinamic-top-bar-panel .dtb-pad { padding:0 16px 16px; }
       dinamic-top-bar-panel p { margin:0 0 12px; color:var(--secondary-text-color); font-size:14px; line-height:1.4; }
+      dinamic-top-bar-panel .dtb-tabs { display:flex; gap:8px; margin:0 0 12px; }
+      dinamic-top-bar-panel .dtb-tab { cursor:pointer; font:inherit; border-radius:999px; padding:6px 14px;
+        border:1px solid var(--divider-color); background:none; color:var(--primary-text-color); }
+      dinamic-top-bar-panel .dtb-tab.dtb-on { background:var(--primary-color); color:var(--text-primary-color, #fff);
+        border-color:var(--primary-color); }
       dinamic-top-bar-panel .dtb-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
       dinamic-top-bar-panel .dtb-btn { cursor:pointer; font:inherit; border-radius:8px; padding:8px 16px;
         border:1px solid var(--divider-color); background:none; color:var(--primary-color); }
@@ -352,21 +352,25 @@
     </style>
     <div class="dtb-header"><span class="dtb-menu"></span><span class="dtb-title">Dinamic Top Bar</span></div>
     <div class="dtb-main">
-      <ha-card header="Your settings">
+      <ha-card header="Settings">
         <div class="dtb-pad">
+          <div class="dtb-tabs">
+            <button class="dtb-tab dtb-on" data-mode="user">My settings</button>
+            <button class="dtb-tab" data-mode="shared" hidden>All users</button>
+          </div>
           <p class="dtb-note"></p>
           <div class="dtb-form"></div>
           <div class="dtb-actions">
             <button class="dtb-btn dtb-primary dtb-save">Save</button>
-            <button class="dtb-btn dtb-reset">Reset my overrides</button>
+            <button class="dtb-btn dtb-reset">Reset user overrides</button>
             <span class="dtb-status"></span>
           </div>
         </div>
       </ha-card>
-      <ha-card header="Shared defaults (YAML)">
+      <ha-card header="Export as YAML (optional)">
         <div class="dtb-pad">
-          <p>To make these values the default for every user, save this text as
-          <code>/config/www/dinamic-top-bar.yaml</code>. Personal overrides always win over this file.</p>
+          <p>To keep the defaults in a file instead, save this text as
+          <code>/config/www/dinamic-top-bar.yaml</code>. Defaults saved from the <b>All users</b> tab take priority over this file.</p>
           <textarea class="dtb-yaml" rows="10" readonly></textarea>
           <div class="dtb-actions"><button class="dtb-btn dtb-copy">Copy YAML</button></div>
         </div>
@@ -392,6 +396,7 @@
       this.innerHTML = PANEL_HTML;
       const $ = (s) => this.querySelector(s);
       const api = window.__dinamicTopBar;
+      this._mode = "user";
 
       const menu = document.createElement("ha-menu-button");
       menu.hass = this._hass;
@@ -409,29 +414,59 @@
 
       const status = $(".dtb-status");
       const yaml = $(".dtb-yaml");
+      const save = $(".dtb-save");
+      const resetBtn = $(".dtb-reset");
+      const tabs = this.querySelectorAll(".dtb-tab");
       const say = (msg, err) => {
         status.textContent = msg;
         status.classList.toggle("dtb-err", !!err);
       };
+      const names = (o) => Object.keys(o).join(", ");
 
       const refresh = () => {
         const s = api.state();
+        const shared = this._mode === "shared";
         this._defaults = s.defaults;
-        this._base = { ...s.defaults, ...s.file };
-        this._data = { ...s.effective };
+        const baseShared = { ...s.defaults, ...s.file };
+        const baseUser = { ...baseShared, ...s.shared };
+        this._base = shared ? baseShared : baseUser;
+        this._data = shared ? { ...baseUser } : { ...s.effective };
         form.data = this._data;
         yaml.value = toYaml(this._data);
-        const mine = Object.keys(s.user);
-        $(".dtb-note").textContent =
-          (s.fileFound
-            ? "A shared YAML file was found and provides the base values."
-            : "No shared YAML file found: built-in defaults are the base values.") +
-          " " +
-          (mine.length
-            ? `Your personal overrides: ${mine.join(", ")}.`
-            : "You have no personal overrides.") +
-          " Personal settings are saved in your Home Assistant account and follow you across devices.";
+
+        tabs[1].hidden = !s.isAdmin;
+        save.textContent = shared ? "Save for all users" : "Save";
+        resetBtn.textContent = shared ? "Reset shared defaults" : "Reset user overrides";
+
+        let note;
+        if (shared) {
+          note =
+            "Defaults for all users. They override the YAML file, and each user's own overrides still win. " +
+            "Other devices pick up changes after a page reload.";
+          if (Object.keys(s.shared).length) note += ` Currently saved: ${names(s.shared)}.`;
+        } else {
+          const base = [
+            s.fileFound ? "YAML file" : null,
+            Object.keys(s.shared).length ? `defaults for all users (${names(s.shared)})` : null,
+          ].filter(Boolean);
+          note =
+            `Base values: built-in defaults${base.length ? " + " + base.join(" + ") : ""}. ` +
+            (Object.keys(s.user).length
+              ? `Your user overrides: ${names(s.user)}.`
+              : "You have no user overrides.") +
+            " User overrides are saved in your Home Assistant account and follow you across devices.";
+        }
+        $(".dtb-note").textContent = note;
       };
+
+      tabs.forEach((t) =>
+        t.addEventListener("click", () => {
+          this._mode = t.dataset.mode;
+          tabs.forEach((x) => x.classList.toggle("dtb-on", x === t));
+          say("");
+          refresh();
+        })
+      );
 
       form.addEventListener("value-changed", (e) => {
         const next = {};
@@ -446,14 +481,15 @@
         say("Not saved yet.");
       });
 
-      $(".dtb-save").addEventListener("click", async () => {
+      save.addEventListener("click", async () => {
+        const shared = this._mode === "shared";
         const over = {};
         for (const k of Object.keys(this._defaults)) {
           if (this._data[k] !== this._base[k]) over[k] = this._data[k];
         }
         say("Saving…");
         try {
-          await api.saveUser(over);
+          await (shared ? api.saveShared(over) : api.saveUser(over));
           refresh();
           say("Saved. Other open devices need a page reload.");
         } catch (e) {
@@ -461,12 +497,13 @@
         }
       });
 
-      $(".dtb-reset").addEventListener("click", async () => {
+      resetBtn.addEventListener("click", async () => {
+        const shared = this._mode === "shared";
         say("Resetting…");
         try {
-          await api.resetUser();
+          await (shared ? api.resetShared() : api.resetUser());
           refresh();
-          say("Personal overrides removed.");
+          say(shared ? "Shared defaults removed." : "User overrides removed.");
         } catch (e) {
           say(`Could not reset: ${e?.message || e}`, true);
         }
@@ -485,7 +522,6 @@
       });
 
       refresh();
-      // Values may arrive after the panel opens (file/user data load asynchronously): refresh once more
       setTimeout(refresh, 1500);
     }
   }
