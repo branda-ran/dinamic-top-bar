@@ -61,10 +61,6 @@ ios: auto          # auto | on | off: iOS safe-area compensation
 - Files in `www` are readable without logging in, so don't put anything private in this file.
 - HACS updates never touch this file: HACS only manages its own folder, `www/community/dinamic-top-bar`.
 
-## Upgrading from 0.9
-
-Settings are now stored on the server instead of in the browser. The settings card and the per-browser settings are gone: copy your values into the settings page or the YAML file (see above).
-
 ## Exposed CSS variables
 
 For themes and card-mod: `--top-bar-on` (0/1), `--top-bar-c` (0/1, colors), `--top-bar-h` (bar height), `--top-bar-t` (transition duration), `--top-bar-ios` (0/1).
