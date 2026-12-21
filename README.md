@@ -1,10 +1,12 @@
 # Dinamic Top Bar
 
-> **Beta (v0.9.0).** Feedback and bug reports are welcome in the issues.
+> **Beta (v0.10.0).** Feedback and bug reports are welcome in the issues.
 
 Hides the Home Assistant top bar on small screens and brings it back when you scroll up. Includes a settings card, so no YAML or code editing is needed.
 
 <img width="800" height="778" alt="dinamic-top-bar" src="https://github.com/user-attachments/assets/7cce88e6-9046-40f8-80a9-6192f5dc91d5" />
+
+Hides the Home Assistant top bar on small screens and brings it back when you scroll up. Configured with a single optional YAML file, the same for every device.
 
 ## Installation (HACS)
 
@@ -14,20 +16,57 @@ Hides the Home Assistant top bar on small screens and brings it back when you sc
 
 HACS adds the resource automatically. If it doesn't: *Settings → Dashboards → Resources*, URL `/hacsfiles/dinamic-top-bar/dinamic-top-bar.js`, type **JavaScript module**.
 
-## Configuration
+It works out of the box with the defaults below. No configuration is required.
 
-Add the **Dinamic Top Bar** card to any dashboard (or use YAML: `type: custom:dinamic-top-bar-card`).
+## Configuration (optional)
 
-| Option | Default | Description |
-|---|---|---|
-| Enable | on | Turns the whole feature on or off |
-| Maximum width | 1400 px | Above this width the bar is always visible |
-| Show on every upward scroll | off | When off, the bar only reappears once you're at the top of the page |
-| Animation duration | 250 ms | How fast the bar slides in and out |
-| Color delay | 250 ms | Keeps colors on until the bar has finished sliding out |
-| iOS safe-area | auto | Compensates for the notch in the iOS companion app |
+The plugin works out of the box with the defaults below. There are two optional ways to change them, and you can use either or both.
 
-Settings are stored in the browser, so they apply **per device**.
+Priority, lowest to highest: **built-in defaults < shared YAML file < personal overrides**.
+
+### 1. Shared YAML file (same for everyone)
+
+Create `/config/www/dinamic-top-bar.yaml`. Home Assistant serves the `www` folder at `/local`, which is where the plugin looks for it. If the `www` folder didn't exist before, restart Home Assistant once after creating it.
+
+```yaml
+enabled: true      # turn the feature on/off
+breakpoint: 1400   # px: below this width the top bar auto-hides
+anywhere: false    # true = show the bar on every upward scroll, not only at the top
+duration: 250      # ms: bar animation
+color_delay: 250   # ms: delay before colors switch off when hiding
+ios: auto          # auto | on | off: iOS safe-area compensation
+```
+
+- Every line is optional; missing options use the defaults above.
+- Changes apply when you reload the dashboard page. No restart needed.
+- Only simple `key: value` lines are supported (no nesting or lists).
+- Invalid or unknown options are ignored and reported in the browser console.
+- Files in `www` are readable without logging in, so don't put anything private in this file.
+
+### 2. Settings page (personal overrides)
+
+Add this to `configuration.yaml` and restart Home Assistant to get a **Dinamic Top Bar** entry in the sidebar:
+
+```yaml
+panel_custom:
+  - name: dinamic-top-bar-panel
+    url_path: dinamic-top-bar
+    sidebar_title: Dinamic Top Bar
+    sidebar_icon: mdi:page-layout-header
+    module_url: /hacsfiles/dinamic-top-bar/dinamic-top-bar.js
+```
+
+- Your changes are saved in your Home Assistant account, so they follow you across devices. Other users are not affected.
+- Only the values you change are stored as overrides. Everything else keeps following the shared file or the defaults.
+- **Reset my overrides** removes them.
+- The page also generates the YAML for the shared file, ready to copy.
+- Add `require_admin: true` to the panel to hide the page from non-admin users.
+
+Check what's active from the browser console: `window.__dinamicTopBar.config()`.
+
+## Upgrading from 0.9
+
+Settings are now stored on the server instead of in the browser. The settings card and the per-browser settings are gone: copy your values into the YAML file or into the settings page (see above).
 
 ## Exposed CSS variables
 
