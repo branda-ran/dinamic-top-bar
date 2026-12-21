@@ -1,0 +1,9 @@
+# Optional: adds a "Dinamic Top Bar" settings page to the sidebar.
+# Add to configuration.yaml, then restart Home Assistant.
+panel_custom:
+  - name: dinamic-top-bar-panel
+    url_path: dinamic-top-bar
+    sidebar_title: Dinamic Top Bar
+    sidebar_icon: mdi:page-layout-header
+    module_url: /hacsfiles/dinamic-top-bar/dinamic-top-bar.js
+    # require_admin: true   # uncomment to hide the page from non-admin users
