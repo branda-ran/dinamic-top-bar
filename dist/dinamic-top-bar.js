@@ -11,7 +11,7 @@
 (() => {
   if (window.__dinamicTopBar) return;
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
   const CONFIG_URL = "/local/dinamic-top-bar.yaml";
   const DATA_KEY = "dinamic_top_bar";
   const STYLE_ID = "dinamic-top-bar-style";
@@ -50,6 +50,7 @@
   const opt = { passive: true, capture: true };
   const css = (k, v) => root.style.setProperty(k, v);
   const getHass = () => document.querySelector("home-assistant")?.hass;
+
 
   const parseValue = (raw) => {
     let v = raw.trim();
@@ -309,20 +310,6 @@
     ios: "Compensates for the notch in the iOS companion app. Automatic detects it for you.",
   };
 
-  const toYaml = (d) =>
-    [
-      "# Dinamic Top Bar settings",
-      "# Save as /config/www/dinamic-top-bar.yaml",
-      "",
-      `enabled: ${d.enabled}`,
-      `breakpoint: ${d.breakpoint}`,
-      `anywhere: ${d.anywhere}`,
-      `duration: ${d.duration}`,
-      `color_delay: ${d.color_delay}`,
-      `ios: ${d.ios === "auto" ? "auto" : '"' + d.ios + '"'}`,
-      "",
-    ].join("\n");
-
   const PANEL_HTML = `
     <style>
       dinamic-top-bar-panel { display:block; height:100%; overflow:auto; box-sizing:border-box;
@@ -346,9 +333,6 @@
         border-color:var(--primary-color); }
       dinamic-top-bar-panel .dtb-status { font-size:13px; color:var(--secondary-text-color); }
       dinamic-top-bar-panel .dtb-status.dtb-err { color:var(--error-color, #db4437); }
-      dinamic-top-bar-panel textarea { width:100%; box-sizing:border-box; font:12px/1.4 monospace; padding:8px;
-        border:1px solid var(--divider-color); border-radius:8px; background:var(--card-background-color);
-        color:var(--primary-text-color); resize:vertical; }
     </style>
     <div class="dtb-header"><span class="dtb-menu"></span><span class="dtb-title">Dinamic Top Bar</span></div>
     <div class="dtb-main">
@@ -365,14 +349,6 @@
             <button class="dtb-btn dtb-reset">Reset user overrides</button>
             <span class="dtb-status"></span>
           </div>
-        </div>
-      </ha-card>
-      <ha-card header="Export as YAML (optional)">
-        <div class="dtb-pad">
-          <p>To keep the defaults in a file instead, save this text as
-          <code>/config/www/dinamic-top-bar.yaml</code>. Defaults saved from the <b>All users</b> tab take priority over this file.</p>
-          <textarea class="dtb-yaml" rows="10" readonly></textarea>
-          <div class="dtb-actions"><button class="dtb-btn dtb-copy">Copy YAML</button></div>
         </div>
       </ha-card>
     </div>`;
@@ -413,7 +389,6 @@
       $(".dtb-form").append(form);
 
       const status = $(".dtb-status");
-      const yaml = $(".dtb-yaml");
       const save = $(".dtb-save");
       const resetBtn = $(".dtb-reset");
       const tabs = this.querySelectorAll(".dtb-tab");
@@ -432,7 +407,6 @@
         this._base = shared ? baseShared : baseUser;
         this._data = shared ? { ...baseUser } : { ...s.effective };
         form.data = this._data;
-        yaml.value = toYaml(this._data);
 
         tabs[1].hidden = !s.isAdmin;
         save.textContent = shared ? "Save for all users" : "Save";
@@ -477,7 +451,6 @@
         }
         this._data = next;
         form.data = next;
-        yaml.value = toYaml(next);
         say("Not saved yet.");
       });
 
@@ -507,18 +480,6 @@
         } catch (e) {
           say(`Could not reset: ${e?.message || e}`, true);
         }
-      });
-
-      $(".dtb-copy").addEventListener("click", async (ev) => {
-        const btn = ev.currentTarget;
-        try {
-          await navigator.clipboard.writeText(yaml.value);
-        } catch (_) {
-          yaml.select();
-          document.execCommand("copy");
-        }
-        btn.textContent = "Copied";
-        setTimeout(() => (btn.textContent = "Copy YAML"), 1500);
       });
 
       refresh();
