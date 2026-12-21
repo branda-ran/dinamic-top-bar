@@ -1,6 +1,15 @@
 # Changelog
 
+## 0.10.0 (beta)
+- **Settings moved from the browser to the server.** They are no longer stored in `localStorage`, so they survive cache clears and are the same on every device.
+- New optional shared file `/config/www/dinamic-top-bar.yaml`: same values for every device, no restart needed.
+- New optional settings page (sidebar panel, enabled with `panel_custom`). Personal overrides are saved in your Home Assistant account (`frontend/set_user_data`) and follow you across devices. The page also generates ready-to-copy YAML for the shared file.
+- Priority order: built-in defaults < shared YAML file < personal overrides.
+- Removed the settings card.
+- Invalid or unknown options are ignored with a console warning.
+- `window.__dinamicTopBar.config()` returns the active configuration (handy for debugging).
+
 ## 0.9.0 (beta)
 - First public beta.
 - Auto-hides the dashboard top bar below a configurable width and shows it again on upward scroll.
-- Settings card (per device): enable, breakpoint, "show anywhere", animation duration, color delay, iOS safe-area mode.
+- Settings card (per device, stored in the browser).
