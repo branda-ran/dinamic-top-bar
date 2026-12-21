@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1
+- Settings page: removed the "Export as YAML" block. The optional YAML file is still supported.
+
 ## 1.0.0
 - First stable release.
 - The plugin no longer writes anything to the browser console. Invalid or unknown options are silently ignored.
