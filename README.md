@@ -1,8 +1,9 @@
 # Dinamic Top Bar
 
-Hides the Home Assistant top bar on small screens and brings it back when you scroll down. Configured with a single optional YAML file, the same for every device.
+Hides the Home Assistant top bar on small screens and brings it back when you scroll down. Configure it from a settings page in the sidebar, with an optional YAML file for defaults.
 
-<img width="800" height="778" alt="dinamic-top-bar" src="https://github.com/user-attachments/assets/7cce88e6-9046-40f8-80a9-6192f5dc91d5" />
+<img width="800" height="778" alt="dinamic-top-bar" src="https://github.com/branda-ran/dinamic-top-bar/blob/main/images/dinamic-top-bar.GIF" />
+
 
 ## Installation (HACS)
 
@@ -38,7 +39,7 @@ The page has two tabs:
 - **My settings**: your own values, saved in your Home Assistant account as **user overrides**. They follow you across devices and don't affect other users. Only the values you change are stored. **Reset user overrides** removes them.
 - **All users** (administrators only): saves **defaults for all users** on the Home Assistant server, with no file to create. They apply to everyone who hasn't set their own override. **Reset shared defaults** removes them.
 
-Other open devices pick up changes after a page reload. The page can also export your values as YAML, ready to copy. Add `require_admin: true` to the panel to hide the page from non-admin users.
+Other open devices pick up changes after a page reload. Add `require_admin: true` to the panel to hide the page from non-admin users.
 
 ### 2. YAML file (optional, same for all users)
 
@@ -65,6 +66,6 @@ ios: auto          # auto | on | off: iOS safe-area compensation
 
 For themes and card-mod: `--top-bar-on` (0/1), `--top-bar-c` (0/1, colors), `--top-bar-h` (bar height), `--top-bar-t` (transition duration), `--top-bar-ios` (0/1).
 
-## Compatibility
+## Support
 
-This relies on the dashboard's internal structure (`hui-root`), which may change between Home Assistant versions. If it stops working after an update, please open an issue with your Home Assistant version.
+Found a problem or have an idea? Open an [issue](../../issues) and include the plugin version (shown in HACS), your Home Assistant version, your device and browser/app (for example "iPhone 15, Companion app" or "Windows, Chrome"), and your configuration (YAML file and/or settings page values).
