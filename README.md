@@ -69,3 +69,11 @@ For themes and card-mod: `--top-bar-on` (0/1), `--top-bar-c` (0/1, colors), `--t
 ## Support
 
 Found a problem or have an idea? Open an [issue](../../issues) and include the plugin version (shown in HACS), your Home Assistant version, your device and browser/app (for example "iPhone 15, Companion app" or "Windows, Chrome"), and your configuration (YAML file and/or settings page values).
+
+## Credits
+
+Developed with the help of [Claude](https://www.anthropic.com/claude) by Anthropic.
+
+## License
+
+[MIT](LICENSE)
