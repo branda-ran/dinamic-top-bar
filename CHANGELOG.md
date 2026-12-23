@@ -1,4 +1,8 @@
-# Changelog
+## 1.1.0
+- The top bar now stays visible on panels where hiding it breaks the layout: history, logbook, media, energy, to-do lists and calendar. By default it hides on Overview, the map and your own dashboards. To keep it visible there too, add `home`, `lovelace` or `map` to `always_visible`.
+- The plugin now also recognizes the built-in Overview panel of Home Assistant 2026.2 and later (`ha-panel-home`), not only classic dashboards.
+- New option `always_visible` to change that list (panel names as shown in the address bar).
+- New features are available in the settings page and in the YAML file.
 
 ## 1.0.1
 - Settings page: removed the "Export as YAML" block. The optional YAML file is still supported.

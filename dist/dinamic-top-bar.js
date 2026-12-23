@@ -11,7 +11,7 @@
 (() => {
   if (window.__dinamicTopBar) return;
 
-  const VERSION = "1.0.1";
+  const VERSION = "1.1.0";
   const CONFIG_URL = "/local/dinamic-top-bar.yaml";
   const DATA_KEY = "dinamic_top_bar";
   const STYLE_ID = "dinamic-top-bar-style";
@@ -19,6 +19,7 @@
   const DEFAULTS = {
     enabled: true,
     breakpoint: 1400,
+    always_visible: "history, logbook, media-browser, media, energy, todo, calendar",
     anywhere: false,
     duration: 250,
     color_delay: 250,
@@ -40,17 +41,23 @@
     }
   `;
 
+  const toList = (s) => s.split(/[,\s]+/).map((x) => x.toLowerCase()).filter(Boolean);
+
   let fileCfg = {};
   let fileFound = false;
   let sharedCfg = {};
   let userCfg = {};
   let cfg = { ...DEFAULTS };
+  let excluded = new Set(toList(DEFAULTS.always_visible));
   let mq, on = false, timer, y0;
   const root = document.documentElement;
   const opt = { passive: true, capture: true };
   const css = (k, v) => root.style.setProperty(k, v);
   const getHass = () => document.querySelector("home-assistant")?.hass;
 
+  // The panel is the first part of the address: /lovelace/0 -> "lovelace", /history -> "history"
+  const panelPath = () => (location.pathname.split("/").filter(Boolean)[0] || "").toLowerCase();
+  const canHide = () => cfg.enabled && !excluded.has(panelPath());
 
   const parseValue = (raw) => {
     let v = raw.trim();
@@ -87,11 +94,17 @@
     num("color_delay", 0);
     const v = raw.ios === true ? "on" : raw.ios === false ? "off" : raw.ios;
     if (["auto", "on", "off"].includes(v)) out.ios = v;
+    const av = raw.always_visible;
+    if (typeof av === "string" || Array.isArray(av)) {
+      const items = (Array.isArray(av) ? av : av.split(/[,\s]+/)).map((s) => String(s).trim()).filter(Boolean);
+      if (items.every((s) => /^[A-Za-z0-9_-]+$/.test(s))) out.always_visible = items.join(", ");
+    }
     return out;
   };
 
   const recompute = () => {
     cfg = { ...DEFAULTS, ...fileCfg, ...sharedCfg, ...userCfg };
+    excluded = new Set(toList(cfg.always_visible));
     configure();
   };
 
@@ -158,17 +171,24 @@
     return /Home ?Assistant/i.test(ua) && /iPhone|iPad|iOS/.test(ua);
   };
 
-  const getHuiRoot = () =>
-    document.querySelector("home-assistant")?.shadowRoot
-      ?.querySelector("home-assistant-main")?.shadowRoot
-      ?.querySelector("ha-panel-lovelace")?.shadowRoot
-      ?.querySelector("hui-root");
+  // Dashboards live in ha-panel-lovelace; the built-in Overview (Home Assistant 2026.2+) in ha-panel-home
+  const getHuiRoot = () => {
+    const mainSr = document.querySelector("home-assistant")?.shadowRoot
+      ?.querySelector("home-assistant-main")?.shadowRoot;
+    const direct = mainSr?.querySelector("ha-panel-lovelace, ha-panel-home")?.shadowRoot?.querySelector("hui-root");
+    if (direct) return direct;
+    for (const el of mainSr?.querySelector("partial-panel-resolver")?.children || []) {
+      const h = el.shadowRoot?.querySelector("hui-root");
+      if (h) return h;
+    }
+    return null;
+  };
 
   const inject = () => {
     const sr = getHuiRoot()?.shadowRoot;
     if (!sr) return false;
     let s = sr.getElementById(STYLE_ID);
-    if (cfg.enabled) {
+    if (canHide()) {
       if (!s) {
         s = document.createElement("style");
         s.id = STYLE_ID;
@@ -191,7 +211,7 @@
   };
 
   const apply = (instant) => {
-    const show = !cfg.enabled || on || !mq.matches;
+    const show = !canHide() || on || !mq.matches;
     css("--top-bar-on", show ? 1 : 0);
     clearTimeout(timer);
     if (show || instant) css("--top-bar-c", show ? 1 : 0);
@@ -206,7 +226,7 @@
   };
 
   const set = (v) => {
-    if (!cfg.enabled || !mq.matches || v === on) return;
+    if (!canHide() || !mq.matches || v === on) return;
     on = v;
     if (v) measure();
     css("--top-bar-t", cfg.duration / 1000 + "s");
@@ -274,6 +294,7 @@
       name: "breakpoint",
       selector: { number: { min: 400, max: 3000, step: 50, mode: "box", unit_of_measurement: "px" } },
     },
+    { name: "always_visible", selector: { text: {} } },
     { name: "anywhere", selector: { boolean: {} } },
     { name: "duration", selector: range(1000, 25) },
     { name: "color_delay", selector: range(1000, 25) },
@@ -295,6 +316,7 @@
   const LABELS = {
     enabled: "Enable Dinamic Top Bar",
     breakpoint: "Maximum width for hiding the bar",
+    always_visible: "Panels where the bar always stays visible",
     anywhere: "Show the bar on every upward scroll",
     duration: "Animation duration",
     color_delay: "Color switch-off delay",
@@ -304,6 +326,9 @@
   const HELPERS = {
     enabled: "Turns the auto-hiding top bar on or off.",
     breakpoint: "Below this screen width the bar hides while you scroll. Above it, the bar stays visible.",
+    always_visible:
+      "Panel names as they appear in the address bar, separated by commas. " +
+      "Dashboards, Overview and the map hide the bar unless they are listed here.",
     anywhere: "Off: the bar returns only when you are at the top of the page. On: it returns on any upward scroll.",
     duration: "How fast the bar slides in and out.",
     color_delay: "Keeps the bar colors on until it has slid out of view.",
@@ -446,7 +471,7 @@
         const next = {};
         for (const k of Object.keys(this._defaults)) {
           const v = e.detail.value?.[k];
-          const empty = v === undefined || v === "" || (typeof v === "number" && isNaN(v));
+          const empty = v === undefined || (v === "" && k !== "always_visible") || (typeof v === "number" && isNaN(v));
           next[k] = empty ? this._data[k] : v;
         }
         this._data = next;
