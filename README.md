@@ -1,3 +1,6 @@
+[![Release](https://img.shields.io/github/v/release/branda-ran/picture-elements-pro.svg)](https://github.com/branda-ran/dinamic-top-bar/releases/latest)
+[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![License](https://img.shields.io/github/license/branda-ran/picture-elements-pro.svg)](LICENSE)
 # Dinamic Top Bar
 
 Hides the Home Assistant top bar on dashboards and brings it back when you scroll up. Configure it from a settings page in the sidebar, with an optional YAML file for defaults.
@@ -5,13 +8,17 @@ Hides the Home Assistant top bar on dashboards and brings it back when you scrol
 <img width="800" height="778" alt="dinamic-top-bar" src="https://raw.githubusercontent.com/branda-ran/dinamic-top-bar/main/images/dinamic-top-bar.GIF" />
 
 
-## Installation (HACS)
+## Installation
 
-1. HACS → ⋮ menu → **Custom repositories**.
-2. Paste this repository's URL and choose the **Dashboard** category.
-3. Install **Dinamic Top Bar** and reload your browser (clear the companion app cache if needed).
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=branda-ran&repository=dinamic-top-bar&category=plugin)
 
-HACS adds the resource automatically. If it doesn't: *Settings → Dashboards → Resources*, URL `/hacsfiles/dinamic-top-bar/dinamic-top-bar.js`, type **JavaScript module**.
+Use the button above, or add the repository by hand:
+
+
+**Home Assistant 2026.10+** → *Settings → Marketplace (On Home Assistant 2026.10 or older, use HACS instead) → Add from link* → paste `https://github.com/branda-ran/dinamic-top-bar`, type *Dashboard* → install → reload your browser.
+
+**Manual** → copy `picture-elements-pro.js` to `/config/www/`, then *Settings → Dashboards → Resources → Add*: URL `/local/picture-elements-pro.js`, type *JavaScript module*.
+
 
 It works out of the box with the defaults below. No configuration is required.
 
