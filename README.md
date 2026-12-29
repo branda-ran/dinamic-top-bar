@@ -1,6 +1,6 @@
-[![Release](https://img.shields.io/github/v/release/branda-ran/picture-elements-pro.svg)](https://github.com/branda-ran/dinamic-top-bar/releases/latest)
-[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
-[![License](https://img.shields.io/github/license/branda-ran/picture-elements-pro.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/branda-ran/dinamic-top-bar.svg)](https://github.com/branda-ran/dinamic-top-bar/releases/latest)
+[![Marketplace Default](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![License](https://img.shields.io/github/license/branda-ran/dinamic-top-bar.svg)](LICENSE)
 # Dinamic Top Bar
 
 Hides the Home Assistant top bar on dashboards and brings it back when you scroll up. Configure it from a settings page in the sidebar, with an optional YAML file for defaults.
@@ -12,15 +12,16 @@ Hides the Home Assistant top bar on dashboards and brings it back when you scrol
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=branda-ran&repository=dinamic-top-bar&category=plugin)
 
-Use the button above, or add the repository by hand:
+Use the button above, or search for it by hand:
 
+**Home Assistant 2026.11 or newer** → *Settings → Marketplace* → search for **Dinamic Top Bar** → *Install* → reload your browser.
 
-**Home Assistant 2026.10+** → *Settings → Marketplace (On Home Assistant 2026.10 or older, use HACS instead) → Add from link* → paste `https://github.com/branda-ran/dinamic-top-bar`, type *Dashboard* → install → reload your browser.
+**Home Assistant 2026.10 or older** → open *HACS* → search for **Dinamic Top Bar** → *Download* → reload your browser.
 
-**Manual** → copy `picture-elements-pro.js` to `/config/www/`, then *Settings → Dashboards → Resources → Add*: URL `/local/picture-elements-pro.js`, type *JavaScript module*.
-
+**Manual** → copy `dinamic-top-bar.js` from the `dist` folder to `/config/www/`, then *Settings → Dashboards → Resources → Add*: URL `/local/dinamic-top-bar.js`, type *JavaScript module*.
 
 It works out of the box with the defaults below. No configuration is required.
+
 
 ## How it works
 
