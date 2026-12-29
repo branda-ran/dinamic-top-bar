@@ -1,5 +1,5 @@
 [![Release](https://img.shields.io/github/v/release/branda-ran/dinamic-top-bar.svg)](https://github.com/branda-ran/dinamic-top-bar/releases/latest)
-[![Marketplace Default](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![Marketplace Available](https://img.shields.io/badge/Marketplace-Available-brightgreen.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![License](https://img.shields.io/github/license/branda-ran/dinamic-top-bar.svg)](LICENSE)
 # Dinamic Top Bar
 
